@@ -45,16 +45,16 @@
 </div>
 <header><h1 data-t="title"></h1></header>
 <div id="stage">
-  <model-viewer src="xmas26-wish_android_pl_v002.glb" camera-controls touch-action="none"
+  <model-viewer camera-controls touch-action="none"
     shadow-intensity="0.35" shadow-softness="1" exposure="1" environment-image="neutral" interaction-prompt="none"
     camera-orbit="-8deg 80deg 62%" camera-target="-0.04m 0.15m 0m"></model-viewer>
-  <video hidden controls playsinline preload="none" poster="xmas26-wish_poster_pl_v002.jpg" src="xmas26-wish_preview_pl_v002.mp4"></video>
+  <video hidden controls playsinline preload="none" poster="xmas26-wish_poster_pl_v002.jpg"></video>
 </div>
 <footer>
   <button id="play" type="button" disabled></button>
   <div id="track"><div id="fill"></div></div>
   <p class="sub" id="drag" data-t="drag"></p>
-  <p class="sub"><a href="index.html" data-t="ar"></a><span id="alt"> · <button type="button" id="toVideo" data-t="video"></button></span></p>
+  <p class="sub"><a id="toAR" href="index.html" data-t="ar"></a><span id="alt"> · <button type="button" id="toVideo" data-t="video"></button></span></p>
 </footer>
 <script>
 const T = {
@@ -65,16 +65,37 @@ const T = {
         again: "↻ Play again", drag: "Drag to turn · pinch or scroll to zoom", ar: "See it in AR on your phone",
         video: "Plain video", alt: "An avatar in a Santa hat stands on snow next to a Christmas tree" },
 };
+// Each language has its own performance: voice, lip sync and gestures.
+const FILES = {
+  pl: { glb: "xmas26-wish_android_pl_v002.glb", sound: "xmas26-wish_android_pl_audio_v002.m4a", video: "xmas26-wish_preview_pl_v002.mp4" },
+  en: { glb: "xmas26-wish_android_en_v002.glb", sound: "xmas26-wish_android_en_audio_v002.m4a", video: "xmas26-wish_video_en_v002.mp4" },
+};
 const $ = s => document.querySelector(s);
 const mv = $("model-viewer"), video = $("video"), btn = $("#play"), fill = $("#fill");
-const audio = new Audio("xmas26-wish_android_pl_audio_v002.m4a");
+const audio = new Audio();
 audio.preload = "auto";
 let state = "loading", lang;
 
 function setState(s) { state = s; btn.disabled = s === "loading"; btn.textContent = T[lang][s]; }
-function setLang(l) {
-  lang = l;
+// Language: ?lang= in the link wins, then the visitor's last choice, then Polish.
+function firstLang() {
+  const q = new URLSearchParams(location.search).get("lang");
+  let saved; try { saved = localStorage.getItem("wish-lang"); } catch {}
+  return (q || saved) === "en" ? "en" : "pl";
+}
+function rememberLang(l) {
   try { localStorage.setItem("wish-lang", l); } catch {}
+  const u = new URL(location.href); u.searchParams.set("lang", l); history.replaceState(null, "", u);  // a copied link keeps the language
+}
+function setLang(l) {
+  if (l !== lang) {                                  // load that language's performance from the start
+    audio.pause(); mv.pause?.();
+    state = "loading"; fill.style.width = "0";
+    audio.src = FILES[l].sound; video.src = FILES[l].video;
+    mv.setAttribute("src", FILES[l].glb);
+  }
+  lang = l;
+  $("#toAR").href = "index.html?lang=" + l;
   document.documentElement.lang = l;
   document.title = T[l].doc;
   mv.setAttribute("alt", T[l].alt);
@@ -82,7 +103,7 @@ function setLang(l) {
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
   setState(state);
 }
-document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => { rememberLang(b.dataset.lang); setLang(b.dataset.lang); }));
 
 function showVideo() {
   audio.pause(); mv.pause?.();
@@ -94,7 +115,10 @@ $("#toVideo").addEventListener("click", showVideo);
 mv.addEventListener("progress", e => { if (state === "loading") fill.style.width = e.detail.totalProgress * 100 + "%"; });
 mv.addEventListener("load", async () => {
   // Start the animation once so he waits in its first pose, not in the rig's rest pose.
-  mv.play(); await new Promise(r => setTimeout(r, 100)); mv.pause(); mv.currentTime = 0;
+  const src = mv.getAttribute("src");
+  mv.play(); await new Promise(r => setTimeout(r, 100));
+  if (src !== mv.getAttribute("src")) return;        // the language changed meanwhile: its own load event follows
+  mv.pause(); mv.currentTime = 0;
   fill.style.width = "0"; setState("play");
 });
 mv.addEventListener("error", showVideo);  // no WebGL or a failed download: show the video instead
@@ -121,8 +145,7 @@ btn.addEventListener("click", async () => {
 });
 audio.addEventListener("ended", () => { mv.pause(); mv.currentTime = Math.max(0, mv.duration - 0.05); fill.style.width = "100%"; setState("again"); });
 
-let saved; try { saved = localStorage.getItem("wish-lang"); } catch {}
-setLang(saved === "en" ? "en" : "pl");  // Polish unless the visitor picked EN
+setLang(firstLang());
 </script>
 </body>
 </html>

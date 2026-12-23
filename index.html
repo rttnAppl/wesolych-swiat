@@ -218,10 +218,10 @@
 </main>
 
 <script>
+// Each language has its own performance: voice, lip sync and gestures.
 const FILES = {
-  usdz: "xmas26-wish_ios_pl_loop3_v002.usdz",
-  glb: "xmas26-wish_android_pl_v002.glb",
-  sound: "xmas26-wish_android_pl_audio_v002.m4a",
+  pl: { usdz: "xmas26-wish_ios_pl_loop3_v002.usdz", glb: "xmas26-wish_android_pl_v002.glb", sound: "xmas26-wish_android_pl_audio_v002.m4a", title: "Wesołych Świąt!" },
+  en: { usdz: "xmas26-wish_ios_en_loop3_v002.usdz", glb: "xmas26-wish_android_en_v002.glb", sound: "xmas26-wish_android_en_audio_v002.m4a", title: "Merry Christmas!" },
 };
 
 const T = {
@@ -266,21 +266,33 @@ const T = {
     tipsTitle: "If something doesn't work",
     tip1: "The avatar doesn't appear: turn on a light and pick a matte surface such as a desk or a rug. Glass and shine make it harder.",
     tip2: "The AR button does nothing: the link may have opened inside Messenger, Instagram or another app. Choose “Open in browser” from its menu.",
-    tip3: "No AR on your phone? Watch the wishes in the browser. They last about 52 seconds.",
+    tip3: "No AR on your phone? Watch the wishes in the browser. They last about 49 seconds.",
     footer: "Merry Christmas and a great 2027",
   },
 };
 document.querySelectorAll("[data-t]").forEach(el => { T.pl[el.dataset.t] ??= el.textContent; });
-let lang = localStorage.getItem("wish-lang") === "en" ? "en" : "pl";  // Polish unless the visitor picked EN
+// Language: ?lang= in the link wins, then the visitor's last choice, then Polish.
+function firstLang() {
+  const q = new URLSearchParams(location.search).get("lang");
+  let saved; try { saved = localStorage.getItem("wish-lang"); } catch {}
+  return (q || saved) === "en" ? "en" : "pl";
+}
+function rememberLang(l) {
+  try { localStorage.setItem("wish-lang", l); } catch {}
+  const u = new URL(location.href); u.searchParams.set("lang", l); history.replaceState(null, "", u);  // a copied link keeps the language
+}
+let lang = firstLang();
 const t = k => T[lang][k] ?? T.pl[k];
 function setLang(l) {
-  lang = l; localStorage.setItem("wish-lang", l);
+  lang = l;
   document.documentElement.lang = l;
   document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
+  document.getElementById("go-web").href = "web.html?lang=" + l;
+  if (isAndroid) goAndroid.href = androidLink();
   document.title = l === "pl" ? "Wesołych Świąt · życzenia w AR" : "Merry Christmas · AR wishes";
 }
-document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => { rememberLang(b.dataset.lang); setLang(b.dataset.lang); }));
 
 // Which device? Highlight its card; the other cards stay usable.
 const ua = navigator.userAgent;
@@ -299,19 +311,18 @@ document.getElementById("go-ios").addEventListener("click", () => {
   if (!isIOS) { document.getElementById("hint-ios").classList.add("show"); return; }
   const a = document.createElement("a");
   a.rel = "ar";
-  a.href = FILES.usdz + "#allowsContentScaling=0";  // keep the true 30 cm size
+  a.href = FILES[lang].usdz + "#allowsContentScaling=0";  // keep the true 30 cm size
   a.appendChild(document.createElement("img"));
   a.click();
 });
 
 // Android: Scene Viewer through the Google app, with the sound URL (Google docs, scene-viewer/1.0).
 const e = encodeURIComponent;
-const androidLink = "intent://arvr.google.com/scene-viewer/1.0?file=" + e(abs(FILES.glb)) +
-  "&sound=" + e(abs(FILES.sound)) + "&mode=ar_preferred&resizable=false&title=" + e("Wesołych Świąt!") +
+const androidLink = () => "intent://arvr.google.com/scene-viewer/1.0?file=" + e(abs(FILES[lang].glb)) +
+  "&sound=" + e(abs(FILES[lang].sound)) + "&mode=ar_preferred&resizable=false&title=" + e(FILES[lang].title) +
   "#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;" +
   "S.browser_fallback_url=" + e(location.href.split("#")[0]) + ";end;";
 const goAndroid = document.getElementById("go-android");
-goAndroid.href = isAndroid ? androidLink : "#";
 goAndroid.addEventListener("click", ev => {
   if (!isAndroid) { ev.preventDefault(); document.getElementById("hint-android").classList.add("show"); }
 });
