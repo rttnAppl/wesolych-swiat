@@ -50,7 +50,7 @@
 <div id="stage">
   <model-viewer camera-controls touch-action="none"
     shadow-intensity="0.35" shadow-softness="1" exposure="1" environment-image="neutral" interaction-prompt="none"
-    camera-orbit="-8deg 80deg 62%" camera-target="-0.04m 0.15m 0m"></model-viewer>
+    camera-orbit="-8deg 80deg 62%" camera-target="-0.04m 0.15m 0m"><span slot="ar-button"></span></model-viewer>
   <video hidden controls playsinline preload="none" poster="xmas26-wish_poster_pl_v002.jpg"></video>
 </div>
 <footer>
@@ -59,7 +59,7 @@
   <button id="play" type="button" disabled></button>
   <div id="track"><div id="fill"></div></div>
   <p class="sub" id="drag" data-t="drag"></p>
-  <p class="sub"><a id="toAR" href="index.html" data-t="ar"></a><span id="alt"> · <button type="button" id="toVideo" data-t="video"></button></span></p>
+  <p class="sub"><a id="toAR" href="index.html" data-t="ar"></a><span id="alt"><span id="dot"> · </span><button type="button" id="toVideo" data-t="video"></button></span></p>
 </footer>
 <script>
 const T = {
@@ -117,7 +117,7 @@ const isAndroid = /Android/i.test(navigator.userAgent), arBtn = $("#ar");
 let inAR = false, noteKey = "";
 if (isAndroid) for (const [k, v] of [["ar", ""], ["ar-modes", "webxr"], ["ar-scale", "fixed"], ["ar-placement", "floor"]]) mv.setAttribute(k, v);
 function note(key) { noteKey = key; $("#note").hidden = !key; $("#note").textContent = key ? T[lang][key] : ""; }
-function offerAR(yes) { arBtn.hidden = !yes; document.body.classList.toggle("has-ar", yes); $("#toAR").hidden = isAndroid; }
+function offerAR(yes) { arBtn.hidden = !yes; document.body.classList.toggle("has-ar", yes); $("#toAR").hidden = $("#dot").hidden = isAndroid; }
 async function startFromTop() {
   audio.currentTime = 0; mv.currentTime = 0; mv.play(); setState("pause");
   try { await audio.play(); } catch (err) { console.error("sound failed", err); }
