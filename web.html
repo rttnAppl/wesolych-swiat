@@ -29,6 +29,9 @@
   footer { padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); text-align: center; }
   #play { border: 0; border-radius: 12px; background: var(--red); color: #fff; font: inherit; font-size: 17px; font-weight: 600;
           padding: 14px 22px; min-width: 240px; cursor: pointer; }
+  #ar { display: block; margin: 0 auto 10px; border: 0; border-radius: 12px; background: var(--red); color: #fff; font: inherit; font-size: 17px; font-weight: 600; padding: 14px 22px; min-width: 240px; cursor: pointer; }
+  .has-ar #play { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  #note { color: var(--ink); margin-bottom: 8px; }
   #play:disabled { background: #6b7280; cursor: progress; }
   button:focus-visible, a:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
   #track { height: 3px; max-width: 240px; margin: 10px auto; background: var(--line); border-radius: 2px; overflow: hidden; }
@@ -51,6 +54,8 @@
   <video hidden controls playsinline preload="none" poster="xmas26-wish_poster_pl_v002.jpg"></video>
 </div>
 <footer>
+  <p class="sub" id="note" hidden></p>
+  <button id="ar" type="button" data-t="openAR" hidden></button>
   <button id="play" type="button" disabled></button>
   <div id="track"><div id="fill"></div></div>
   <p class="sub" id="drag" data-t="drag"></p>
@@ -58,10 +63,12 @@
 </footer>
 <script>
 const T = {
-  pl: { doc: "Wesołych Świąt · życzenia w 3D", title: "Wesołych Świąt!", loading: "Wczytuję…", play: "▶ Odtwórz z dźwiękiem", pause: "❚❚ Pauza",
+  pl: { openAR: "Otwórz w AR na biurku", noAR: "Ta przeglądarka lub telefon nie obsługuje AR. Otwórz stronę w Chrome albo obejrzyj życzenia tutaj w 3D.", failAR: "AR się nie uruchomiło. Sprawdź zgodę na aparat i Usługi Google Play dla AR albo obejrzyj życzenia tutaj w 3D.",
+        doc: "Wesołych Świąt · życzenia w 3D", title: "Wesołych Świąt!", loading: "Wczytuję…", play: "▶ Odtwórz z dźwiękiem", pause: "❚❚ Pauza",
         again: "↻ Jeszcze raz", drag: "Przeciągnij, aby obrócić · przybliż palcami lub kółkiem", ar: "Zobacz w AR na telefonie",
         video: "Zwykłe wideo", alt: "Awatar w czapce Mikołaja stoi na śniegu obok choinki" },
-  en: { doc: "Merry Christmas · wishes in 3D", title: "Merry Christmas!", loading: "Loading…", play: "▶ Play with sound", pause: "❚❚ Pause",
+  en: { openAR: "Open in AR on your desk", noAR: "This browser or phone doesn't support AR. Open the page in Chrome, or watch the wishes here in 3D.", failAR: "AR didn't start. Check camera permission and Google Play Services for AR, or watch the wishes here in 3D.",
+        doc: "Merry Christmas · wishes in 3D", title: "Merry Christmas!", loading: "Loading…", play: "▶ Play with sound", pause: "❚❚ Pause",
         again: "↻ Play again", drag: "Drag to turn · pinch or scroll to zoom", ar: "See it in AR on your phone",
         video: "Plain video", alt: "An avatar in a Santa hat stands on snow next to a Christmas tree" },
 };
@@ -101,11 +108,33 @@ function setLang(l) {
   mv.setAttribute("alt", T[l].alt);
   document.querySelectorAll("[data-t]").forEach(el => { el.textContent = T[l][el.dataset.t]; });
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
-  setState(state);
+  setState(state); note(noteKey);
 }
 document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => { rememberLang(b.dataset.lang); setLang(b.dataset.lang); }));
 
+// Android AR runs inside Chrome (WebXR). Google's Scene Viewer app has been down since October 2026.
+const isAndroid = /Android/i.test(navigator.userAgent), arBtn = $("#ar");
+let inAR = false, noteKey = "";
+if (isAndroid) for (const [k, v] of [["ar", ""], ["ar-modes", "webxr"], ["ar-scale", "fixed"], ["ar-placement", "floor"]]) mv.setAttribute(k, v);
+function note(key) { noteKey = key; $("#note").hidden = !key; $("#note").textContent = key ? T[lang][key] : ""; }
+function offerAR(yes) { arBtn.hidden = !yes; document.body.classList.toggle("has-ar", yes); $("#toAR").hidden = isAndroid; }
+async function startFromTop() {
+  audio.currentTime = 0; mv.currentTime = 0; mv.play(); setState("pause");
+  try { await audio.play(); } catch (err) { console.error("sound failed", err); }
+}
+arBtn.addEventListener("click", () => {
+  if (!mv.canActivateAR) { location.reload(); return; }   // after a refusal the viewer needs a fresh page to ask again
+  note(""); audio.pause(); mv.pause(); audio.currentTime = 0; mv.currentTime = 0; setState("play"); mv.activateAR(); });
+mv.addEventListener("ar-status", e => {
+  const s = e.detail.status;
+  if (s === "session-started") inAR = true;
+  if (s === "object-placed" && audio.paused) startFromTop();   // he starts talking when he stands on the desk
+  if (s === "failed") note("failAR");
+  if (s === "failed" || s === "not-presenting") { inAR = false; audio.pause(); mv.pause(); if (state !== "loading") setState("play"); }
+});
+
 function showVideo() {
+  offerAR(false); note("");
   audio.pause(); mv.pause?.();
   mv.remove(); video.hidden = false;
   btn.hidden = $("#track").hidden = $("#drag").hidden = $("#alt").hidden = true;
@@ -120,6 +149,10 @@ mv.addEventListener("load", async () => {
   if (src !== mv.getAttribute("src")) return;        // the language changed meanwhile: its own load event follows
   mv.pause(); mv.currentTime = 0;
   fill.style.width = "0"; setState("play");
+  if (isAndroid) {
+    for (let i = 0; i < 10 && !mv.canActivateAR; i++) await new Promise(r => setTimeout(r, 100));  // the AR check is asynchronous
+    offerAR(mv.canActivateAR); note(mv.canActivateAR ? "" : "noAR");
+  }
 });
 mv.addEventListener("error", showVideo);  // no WebGL or a failed download: show the video instead
 document.querySelector("script[type=module]").addEventListener("error", showVideo);
@@ -132,8 +165,8 @@ function sync() {
   if (state !== "pause") return;
   if (Math.abs(mv.currentTime - audio.currentTime) > 0.15) mv.currentTime = audio.currentTime;
   if (audio.duration) fill.style.width = audio.currentTime / audio.duration * 100 + "%";
-  requestAnimationFrame(sync);
 }
+setInterval(sync, 100);                              // a timer, because page animation frames can stop during AR
 btn.addEventListener("click", async () => {
   if (state === "pause") { audio.pause(); mv.pause(); setState("play"); return; }
   if (state === "again") audio.currentTime = 0;
@@ -141,9 +174,10 @@ btn.addEventListener("click", async () => {
   mv.currentTime = audio.currentTime;
   mv.play();
   setState("pause");
-  sync();
 });
-audio.addEventListener("ended", () => { mv.pause(); mv.currentTime = Math.max(0, mv.duration - 0.05); fill.style.width = "100%"; setState("again"); });
+audio.addEventListener("ended", () => {
+  if (inAR) { startFromTop(); return; }              // in AR the wishes loop until the visitor leaves
+  mv.pause(); mv.currentTime = Math.max(0, mv.duration - 0.05); fill.style.width = "100%"; setState("again"); });
 
 setLang(firstLang());
 </script>

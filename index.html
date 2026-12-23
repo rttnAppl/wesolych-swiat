@@ -163,11 +163,11 @@
       <span class="badge" data-t="yours">Twój telefon</span>
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2"/><circle cx="12" cy="18.5" r=".6" fill="currentColor"/></svg>
       <h3>Android</h3>
-      <p data-t="andText">Otwiera się w Google Scene Viewer, z dźwiękiem.</p>
+      <p data-t="andText">Otwiera się w Chrome, z dźwiękiem.</p>
       <span class="meta" data-t="andMeta">6 MB · telefon z obsługą ARCore</span>
       <a class="btn red" id="go-android" href="#" data-t="openAR">Otwórz w AR</a>
       <p class="hint" id="hint-android" data-t="andHint">Ten przycisk działa na telefonie z Androidem. Otwórz tę stronę na telefonie.</p>
-      <p class="hint" id="hint-https" data-t="andHttps">Na Androidzie dźwięk w AR działa tylko na stronie https. W tej wersji próbnej awatar może być bez dźwięku.</p>
+      <p class="hint" id="hint-https" data-t="andHttps">AR na Androidzie działa tylko na stronie https.</p>
     </section>
 
     <section class="card" id="card-web">
@@ -200,11 +200,11 @@
     <details id="guide-android">
       <summary data-t="g_android">Android</summary>
       <ol>
-        <li data-t="g_android1">Otwórz tę stronę w Chrome i dotknij czerwonego przycisku „Otwórz w AR” w ramce Android.</li>
+        <li data-t="g_android1">Otwórz tę stronę w Chrome i dotknij „Otwórz w AR” w ramce Android. Poczekaj na wczytanie i dotknij „Otwórz w AR na biurku”.</li>
         <li data-t="g_android2">Jeśli telefon o to poprosi, zezwól na użycie aparatu i zainstaluj „Usługi Google Play dla AR”.</li>
         <li data-t="g_android3">Skieruj aparat na biurko, stół albo podłogę i powoli poruszaj telefonem, aż pojawi się awatar.</li>
         <li data-t="g_android4">Podgłośnij multimedia. Awatar złoży życzenia, a na koniec zrobi salto.</li>
-        <li data-t="g_android5">Możesz go przesunąć palcem i obejść dookoła. Aby zakończyć, wróć przyciskiem Wstecz.</li>
+        <li data-t="g_android5">Możesz go przesunąć palcem i obejść dookoła. Aby zakończyć, dotknij ✕.</li>
       </ol>
     </details>
     <details id="guide-web">
@@ -252,11 +252,11 @@ const T = {
     g_ios4: "Turn off silent mode and turn the volume up. The avatar gives his wishes and ends with a backflip.",
     g_ios5: "You can drag him with a finger and walk around him. To finish, tap ✕.",
     g_android: "Android",
-    g_android1: "Open this page in Chrome and tap the red “Open in AR” button in the Android box.",
+    g_android1: "Open this page in Chrome and tap “Open in AR” in the Android box. Wait for it to load, then tap “Open in AR on your desk”.",
     g_android2: "If your phone asks, allow camera access and install “Google Play Services for AR”.",
     g_android3: "Point the camera at a desk, table or floor and move the phone slowly until the avatar appears.",
     g_android4: "Turn the media volume up. The avatar gives his wishes and ends with a backflip.",
-    g_android5: "You can drag him with a finger and walk around him. To finish, go back.",
+    g_android5: "You can drag him with a finger and walk around him. To finish, tap ✕.",
     g_web: "Computer, or a phone without AR",
     g_web1: "Click “Watch here” and wait for the avatar to load.",
     g_web2: "Click “Play with sound”.",
@@ -267,10 +267,10 @@ const T = {
     iosMeta: "13 MB · iOS 13 or later",
     openAR: "Open in AR",
     iosHint: "This button works on an iPhone or iPad. Open this page on your phone.",
-    andText: "Opens in Google Scene Viewer, with sound.",
+    andText: "Opens in Chrome, with sound.",
     andMeta: "6 MB · phone with ARCore",
     andHint: "This button works on an Android phone. Open this page on your phone.",
-    andHttps: "On Android, sound in AR only works from an https page. In this mockup the avatar may be silent.",
+    andHttps: "On Android, AR only works from an https page.",
     webTitle: "Browser",
     webText: "No AR: watch the avatar in 3D on any computer or phone screen and turn him with a finger or the mouse.",
     webMeta: "6 MB · any device",
@@ -303,7 +303,7 @@ function setLang(l) {
   const qr = document.getElementById("qr");
   qr.src = "xmas26-wish_qr_" + l + "_v001.png"; qr.alt = l === "pl" ? "Kod QR do tej strony" : "QR code for this page";
   document.getElementById("go-web").href = "web.html?lang=" + l;
-  if (isAndroid) goAndroid.href = androidLink();
+  if (isAndroid) goAndroid.href = "web.html?lang=" + l;
   document.title = l === "pl" ? "Wesołych Świąt · życzenia w AR" : "Merry Christmas · AR wishes";
 }
 document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => { rememberLang(b.dataset.lang); setLang(b.dataset.lang); }));
@@ -331,12 +331,7 @@ document.getElementById("go-ios").addEventListener("click", () => {
   a.click();
 });
 
-// Android: Scene Viewer through the Google app, with the sound URL (Google docs, scene-viewer/1.0).
-const e = encodeURIComponent;
-const androidLink = () => "intent://arvr.google.com/scene-viewer/1.0?file=" + e(abs(FILES[lang].glb)) +
-  "&sound=" + e(abs(FILES[lang].sound)) + "&mode=ar_preferred&resizable=false&title=" + e(FILES[lang].title) +
-  "#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;" +
-  "S.browser_fallback_url=" + e(location.href.split("#")[0]) + ";end;";
+// Android: AR runs inside Chrome on web.html (WebXR). Google's Scene Viewer app, used before, has been down since October 2026.
 const goAndroid = document.getElementById("go-android");
 goAndroid.addEventListener("click", ev => {
   if (!isAndroid) { ev.preventDefault(); document.getElementById("hint-android").classList.add("show"); }
