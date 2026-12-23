@@ -36,6 +36,11 @@
   figcaption { text-align: center; font-size: 14px; color: var(--muted); margin-top: 4px; }
 
   h2 { font-size: 22px; letter-spacing: -0.01em; margin: 40px 0 14px; }
+  .scan { display: flex; gap: 20px; align-items: center; margin-top: 14px; padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--radius); }
+  .scan img { flex: none; }
+  .scan p { margin: 0; color: #4b5563; }
+  .scan strong { display: block; color: var(--ink); font-size: 18px; }
+
   .guides { display: grid; gap: 10px; }
   details { background: var(--soft); border-radius: var(--radius); padding: 0 18px; }
   summary { cursor: pointer; font-weight: 600; padding: 16px 0; }
@@ -175,6 +180,11 @@
     </section>
   </div>
 
+  <div class="scan" id="scan" hidden>
+    <img id="qr" width="132" height="132" alt="">
+    <p><strong data-t="scanTitle">Zobacz awatara na swoim biurku</strong><span data-t="scanText">Zeskanuj kod aparatem w telefonie. Życzenia otworzą się tam w AR.</span></p>
+  </div>
+
   <h2 data-t="howTitle">Instrukcja krok po kroku</h2>
   <div class="guides">
     <details id="guide-ios">
@@ -232,6 +242,8 @@ const T = {
     lead: "A tiny avatar in a Santa hat will stand on your desk, give you his wishes and do a backflip. Open to watch the wishes.",
     illoAlt: "A hand holds a phone pointed at a desk. On the screen the avatar stands on the desk.",
     illoCap: "You look through your phone, and the avatar is standing in your room.",
+    scanTitle: "See the avatar on your own desk",
+    scanText: "Scan the code with your phone's camera. The wishes open there in AR.",
     howTitle: "Step by step",
     g_ios: "iPhone / iPad",
     g_ios1: "Open this page in Safari and tap the red “Open in AR” button in the iPhone / iPad box.",
@@ -288,6 +300,8 @@ function setLang(l) {
   document.documentElement.lang = l;
   document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
+  const qr = document.getElementById("qr");
+  qr.src = "xmas26-wish_qr_" + l + "_v001.png"; qr.alt = l === "pl" ? "Kod QR do tej strony" : "QR code for this page";
   document.getElementById("go-web").href = "web.html?lang=" + l;
   if (isAndroid) goAndroid.href = androidLink();
   document.title = l === "pl" ? "Wesołych Świąt · życzenia w AR" : "Merry Christmas · AR wishes";
@@ -301,6 +315,7 @@ const isAndroid = /Android/i.test(ua);
 const device = isIOS ? "ios" : isAndroid ? "android" : "web";
 document.getElementById("card-" + device).classList.add("mine");
 document.getElementById("guide-" + device).open = true;
+document.getElementById("scan").hidden = device !== "web";  // the code only helps on a computer
 if (!isIOS && !isAndroid) document.querySelector("#card-web .badge").dataset.t = "yoursWeb";
 T.pl.yoursWeb = "Polecane tutaj"; T.en.yoursWeb = "Best here";
 
