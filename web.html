@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wesołych Świąt · życzenia w 3D</title>
+<meta name="description" content="Mały awatar w czapce Mikołaja składa życzenia i robi salto. Obejrzyj w przeglądarce.">
+<meta property="og:title" content="Wesołych Świąt · życzenia w 3D">
+<meta property="og:description" content="Otwórz, żeby obejrzeć życzenia.">
+<meta property="og:image" content="https://rttnappl.github.io/wesolych-swiat/xmas26-wish_poster_pl_v002.jpg">
+<meta name="theme-color" content="#ffffff">
+<style>
+  :root { --ink: #16181d; --muted: #6b7280; --line: #e7e8ec; --red: #c8102e; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #fff; color: var(--ink); overflow: hidden; display: flex; flex-direction: column;
+         height: 100vh; height: 100dvh;
+         font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  header { text-align: center; padding: calc(16px + env(safe-area-inset-top)) 16px 0; }
+  h1 { font-size: clamp(28px, 7vw, 44px); line-height: 1.1; letter-spacing: -0.02em; margin: 0; }
+  .lang { position: absolute; z-index: 2; top: calc(8px + env(safe-area-inset-top)); right: 8px; }
+  .lang button { border: 0; background: none; font: inherit; font-size: 14px; color: var(--muted); padding: 8px; cursor: pointer; }
+  .lang button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+  #stage { flex: 1; min-height: 0; position: relative; }
+  model-viewer, video { position: absolute; inset: 0; width: 100%; height: 100%; background: #fff; }
+  model-viewer { --poster-color: #fff; --progress-bar-color: transparent; }
+  video { object-fit: contain; }
+  footer { padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); text-align: center; }
+  #play { border: 0; border-radius: 12px; background: var(--red); color: #fff; font: inherit; font-size: 17px; font-weight: 600;
+          padding: 14px 22px; min-width: 240px; cursor: pointer; }
+  #play:disabled { background: #6b7280; cursor: progress; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  #track { height: 3px; max-width: 240px; margin: 10px auto; background: var(--line); border-radius: 2px; overflow: hidden; }
+  #fill { height: 100%; width: 0; background: var(--ink); }
+  .sub { font-size: 14px; color: var(--muted); margin: 0; }
+  .sub a, .sub button { color: var(--ink); background: none; border: 0; padding: 4px; font: inherit; text-decoration: underline; cursor: pointer; }
+  @media (max-height: 480px) { h1 { font-size: 22px; } header { padding-top: 8px; } #drag { display: none; } }
+</style>
+<script type="module" src="vendor/model-viewer-4.4.0.min.js"></script>
+</head>
+<body>
+<div class="lang" role="group" aria-label="Język / Language">
+  <button type="button" data-lang="pl">PL</button><button type="button" data-lang="en">EN</button>
+</div>
+<header><h1 data-t="title"></h1></header>
+<div id="stage">
+  <model-viewer src="xmas26-wish_android_pl_v002.glb" camera-controls touch-action="none"
+    shadow-intensity="0.35" shadow-softness="1" exposure="1" environment-image="neutral" interaction-prompt="none"
+    camera-orbit="-8deg 80deg 62%" camera-target="-0.04m 0.15m 0m"></model-viewer>
+  <video hidden controls playsinline preload="none" poster="xmas26-wish_poster_pl_v002.jpg" src="xmas26-wish_preview_pl_v002.mp4"></video>
+</div>
+<footer>
+  <button id="play" type="button" disabled></button>
+  <div id="track"><div id="fill"></div></div>
+  <p class="sub" id="drag" data-t="drag"></p>
+  <p class="sub"><a href="index.html" data-t="ar"></a><span id="alt"> · <button type="button" id="toVideo" data-t="video"></button></span></p>
+</footer>
+<script>
+const T = {
+  pl: { doc: "Wesołych Świąt · życzenia w 3D", title: "Wesołych Świąt!", loading: "Wczytuję…", play: "▶ Odtwórz z dźwiękiem", pause: "❚❚ Pauza",
+        again: "↻ Jeszcze raz", drag: "Przeciągnij, aby obrócić · przybliż palcami lub kółkiem", ar: "Zobacz w AR na telefonie",
+        video: "Zwykłe wideo", alt: "Awatar w czapce Mikołaja stoi na śniegu obok choinki" },
+  en: { doc: "Merry Christmas · wishes in 3D", title: "Merry Christmas!", loading: "Loading…", play: "▶ Play with sound", pause: "❚❚ Pause",
+        again: "↻ Play again", drag: "Drag to turn · pinch or scroll to zoom", ar: "See it in AR on your phone",
+        video: "Plain video", alt: "An avatar in a Santa hat stands on snow next to a Christmas tree" },
+};
+const $ = s => document.querySelector(s);
+const mv = $("model-viewer"), video = $("video"), btn = $("#play"), fill = $("#fill");
+const audio = new Audio("xmas26-wish_android_pl_audio_v002.m4a");
+audio.preload = "auto";
+let state = "loading", lang;
+
+function setState(s) { state = s; btn.disabled = s === "loading"; btn.textContent = T[lang][s]; }
+function setLang(l) {
+  lang = l;
+  try { localStorage.setItem("wish-lang", l); } catch {}
+  document.documentElement.lang = l;
+  document.title = T[l].doc;
+  mv.setAttribute("alt", T[l].alt);
+  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = T[l][el.dataset.t]; });
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
+  setState(state);
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+
+function showVideo() {
+  audio.pause(); mv.pause?.();
+  mv.remove(); video.hidden = false;
+  btn.hidden = $("#track").hidden = $("#drag").hidden = $("#alt").hidden = true;
+}
+$("#toVideo").addEventListener("click", showVideo);
+
+mv.addEventListener("progress", e => { if (state === "loading") fill.style.width = e.detail.totalProgress * 100 + "%"; });
+mv.addEventListener("load", async () => {
+  // Start the animation once so he waits in its first pose, not in the rig's rest pose.
+  mv.play(); await new Promise(r => setTimeout(r, 100)); mv.pause(); mv.currentTime = 0;
+  fill.style.width = "0"; setState("play");
+});
+mv.addEventListener("error", showVideo);  // no WebGL or a failed download: show the video instead
+document.querySelector("script[type=module]").addEventListener("error", showVideo);
+
+// Wide screens have room to spare: move the camera closer.
+if (innerWidth > innerHeight) mv.setAttribute("camera-orbit", "-8deg 80deg 52%");
+
+// The sound is the clock; the animation follows it.
+function sync() {
+  if (state !== "pause") return;
+  if (Math.abs(mv.currentTime - audio.currentTime) > 0.15) mv.currentTime = audio.currentTime;
+  if (audio.duration) fill.style.width = audio.currentTime / audio.duration * 100 + "%";
+  requestAnimationFrame(sync);
+}
+btn.addEventListener("click", async () => {
+  if (state === "pause") { audio.pause(); mv.pause(); setState("play"); return; }
+  if (state === "again") audio.currentTime = 0;
+  try { await audio.play(); } catch (err) { console.error("sound failed", err); return; }
+  mv.currentTime = audio.currentTime;
+  mv.play();
+  setState("pause");
+  sync();
+});
+audio.addEventListener("ended", () => { mv.pause(); mv.currentTime = Math.max(0, mv.duration - 0.05); fill.style.width = "100%"; setState("again"); });
+
+let saved; try { saved = localStorage.getItem("wish-lang"); } catch {}
+setLang(saved === "en" ? "en" : "pl");  // Polish unless the visitor picked EN
+</script>
+</body>
+</html>
