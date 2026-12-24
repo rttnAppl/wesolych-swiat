@@ -303,7 +303,7 @@ function setLang(l) {
   const qr = document.getElementById("qr");
   qr.src = "xmas26-wish_qr_" + l + "_v001.png"; qr.alt = l === "pl" ? "Kod QR do tej strony" : "QR code for this page";
   document.getElementById("go-web").href = "web.html?lang=" + l;
-  if (isAndroid) goAndroid.href = "web.html?lang=" + l;
+  if (isAndroid) { goAndroid.href = "web.html?lang=" + l; preloadAR(l); }
   document.title = l === "pl" ? "Wesołych Świąt · życzenia w AR" : "Merry Christmas · AR wishes";
 }
 document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => { rememberLang(b.dataset.lang); setLang(b.dataset.lang); }));
@@ -331,6 +331,16 @@ document.getElementById("go-ios").addEventListener("click", () => {
   a.click();
 });
 
+// Android: start downloading the avatar while the visitor reads, so AR opens sooner (not in data-saver mode).
+function preloadAR(l) {
+  if (navigator.connection?.saveData) return;
+  for (const f of ["vendor/model-viewer-4.4.0.min.js", FILES[l].glb, FILES[l].sound]) {
+    if (document.querySelector(`link[href="${f}"]`)) continue;
+    const link = document.createElement("link");
+    link.rel = "prefetch"; link.href = f;
+    document.head.appendChild(link);
+  }
+}
 // Android: AR runs inside Chrome on web.html (WebXR). Google's Scene Viewer app, used before, has been down since October 2026.
 const goAndroid = document.getElementById("go-android");
 goAndroid.addEventListener("click", ev => {

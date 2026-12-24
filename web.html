@@ -114,7 +114,7 @@ document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click"
 
 // Android AR runs inside Chrome (WebXR). Google's Scene Viewer app has been down since October 2026.
 const isAndroid = /Android/i.test(navigator.userAgent), arBtn = $("#ar");
-let inAR = false, noteKey = "";
+let inAR = false, noteKey = "", arStarted = false, arTimer;
 if (isAndroid) for (const [k, v] of [["ar", ""], ["ar-modes", "webxr"], ["ar-scale", "fixed"], ["ar-placement", "floor"]]) mv.setAttribute(k, v);
 function note(key) { noteKey = key; $("#note").hidden = !key; $("#note").textContent = key ? T[lang][key] : ""; }
 function offerAR(yes) { arBtn.hidden = !yes; document.body.classList.toggle("has-ar", yes); $("#toAR").hidden = $("#dot").hidden = isAndroid; }
@@ -124,13 +124,25 @@ async function startFromTop() {
 }
 arBtn.addEventListener("click", () => {
   if (!mv.canActivateAR) { location.reload(); return; }   // after a refusal the viewer needs a fresh page to ask again
-  note(""); audio.pause(); mv.pause(); audio.currentTime = 0; mv.currentTime = 0; setState("play"); mv.activateAR(); });
+  note(""); audio.pause(); mv.pause(); audio.currentTime = 0; mv.currentTime = 0; setState("play");
+  // Warm up the sound inside the tap, silently, so it starts at once later.
+  arStarted = false; audio.muted = true;
+  audio.play().then(() => { if (!arStarted) { audio.pause(); audio.currentTime = 0; } }).catch(() => {}).finally(() => { audio.muted = false; });
+  mv.activateAR();
+});
+// The avatar is visible as soon as the camera opens, but finding the desk can take many seconds.
+// Start when he is placed or after 1.2 s, whichever comes first; he settles onto the desk while talking.
+function beginAR() {
+  clearTimeout(arTimer);
+  if (!inAR || arStarted) return;
+  arStarted = true; audio.muted = false; startFromTop();
+}
 mv.addEventListener("ar-status", e => {
   const s = e.detail.status;
-  if (s === "session-started") inAR = true;
-  if (s === "object-placed" && audio.paused) startFromTop();   // he starts talking when he stands on the desk
+  if (s === "session-started") { inAR = true; arTimer = setTimeout(beginAR, 1200); }
+  if (s === "object-placed") beginAR();
   if (s === "failed") note("failAR");
-  if (s === "failed" || s === "not-presenting") { inAR = false; audio.pause(); mv.pause(); if (state !== "loading") setState("play"); }
+  if (s === "failed" || s === "not-presenting") { inAR = false; clearTimeout(arTimer); audio.pause(); mv.pause(); if (state !== "loading") setState("play"); }
 });
 
 function showVideo() {
