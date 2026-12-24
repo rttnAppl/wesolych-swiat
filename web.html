@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Wesołych Świąt · życzenia w 3D</title>
-<meta name="description" content="Mały awatar w czapce Mikołaja składa życzenia i robi salto. Obejrzyj w przeglądarce.">
-<meta property="og:title" content="Wesołych Świąt · życzenia w 3D">
-<meta property="og:description" content="Otwórz, żeby obejrzeć życzenia.">
-<meta property="og:image" content="https://rttnappl.github.io/wesolych-swiat/xmas26-wish_poster_pl_v002.jpg">
+<title>Wiadomość dla Ciebie</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Otwórz, żeby obejrzeć.">
+<meta property="og:title" content="Wiadomość dla Ciebie">
+<meta property="og:description" content="Otwórz, żeby obejrzeć.">
+<meta property="og:image" content="https://hello.rttnappl.dev/xmas26-wish_poster_pl_v002.jpg">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M10 46C12 24 24 9 38 9c10 0 16 9 17 22l-8 1c-1-5-3-8-5-9 5 7 8 15 9 23z' fill='%23c8102e'/%3E%3Crect x='5' y='43' width='51' height='14' rx='7' fill='%23fff' stroke='%23b8bcc6' stroke-width='2'/%3E%3Ccircle cx='52' cy='34' r='7.5' fill='%23fff' stroke='%23b8bcc6' stroke-width='2'/%3E%3C/svg%3E">
@@ -67,15 +68,15 @@
 <script>
 const T = {
   pl: { openAR: "Otwórz w AR na biurku", noAR: "Ta przeglądarka lub telefon nie obsługuje AR. Otwórz stronę w Chrome albo obejrzyj życzenia tutaj w 3D.", failAR: "AR się nie uruchomiło. Sprawdź zgodę na aparat i Usługi Google Play dla AR albo obejrzyj życzenia tutaj w 3D.",
-        doc: "Wesołych Świąt · życzenia w 3D", title: "Wesołych Świąt!", loading: "Wczytuję…", play: "▶ Odtwórz z dźwiękiem", pause: "❚❚ Pauza",
+        doc: "Wiadomość dla Ciebie", title: "Wesołych Świąt!", loading: "Wczytuję…", play: "▶ Odtwórz z dźwiękiem", pause: "❚❚ Pauza",
         again: "↻ Jeszcze raz", drag: "Przeciągnij, aby obrócić · przybliż palcami lub kółkiem", ar: "Zobacz w AR na telefonie",
         video: "Zwykłe wideo", alt: "Awatar w czapce Mikołaja stoi na śniegu obok choinki",
-        desc: "Mały awatar w czapce Mikołaja składa życzenia i robi salto. Obejrzyj w przeglądarce.", og: "Otwórz, żeby obejrzeć życzenia." },
+        desc: "Otwórz, żeby obejrzeć." },
   en: { openAR: "Open in AR on your desk", noAR: "This browser or phone doesn't support AR. Open the page in Chrome, or watch the wishes here in 3D.", failAR: "AR didn't start. Check camera permission and Google Play Services for AR, or watch the wishes here in 3D.",
-        doc: "Merry Christmas · wishes in 3D", title: "Merry Christmas!", loading: "Loading…", play: "▶ Play with sound", pause: "❚❚ Pause",
+        doc: "A message for you", title: "Merry Christmas!", loading: "Loading…", play: "▶ Play with sound", pause: "❚❚ Pause",
         again: "↻ Play again", drag: "Drag to turn · pinch or scroll to zoom", ar: "See it in AR on your phone",
         video: "Plain video", alt: "An avatar in a Santa hat stands on snow next to a Christmas tree",
-        desc: "A tiny avatar in a Santa hat gives his wishes and does a backflip. Watch in the browser.", og: "Open to watch the wishes." },
+        desc: "Open to watch." },
 };
 // Each language has its own performance: voice, lip sync and gestures.
 const FILES = {
@@ -113,8 +114,8 @@ function setLang(l) {
   document.title = T[l].doc;
   // Keep the page's description and share tags in the same language.
   const meta = (k, v) => document.querySelector(`meta[name="${k}"], meta[property="${k}"]`).setAttribute("content", v);
-  meta("description", T[l].desc); meta("og:title", document.title); meta("og:description", T[l].og);
-  meta("og:image", "https://rttnappl.github.io/wesolych-swiat/xmas26-wish_poster_" + l + "_v002.jpg");
+  meta("description", T[l].desc); meta("og:title", document.title); meta("og:description", T[l].desc);
+  meta("og:image", "https://hello.rttnappl.dev/xmas26-wish_poster_" + l + "_v002.jpg");
   mv.setAttribute("alt", T[l].alt);
   document.querySelectorAll("[data-t]").forEach(el => { el.textContent = T[l][el.dataset.t]; });
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
