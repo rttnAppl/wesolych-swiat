@@ -9,6 +9,8 @@
 <meta property="og:description" content="Otwórz, żeby obejrzeć życzenia na swoim biurku.">
 <meta property="og:image" content="https://rttnappl.github.io/wesolych-swiat/xmas26-wish_poster_pl_v002.jpg">
 <meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M10 46C12 24 24 9 38 9c10 0 16 9 17 22l-8 1c-1-5-3-8-5-9 5 7 8 15 9 23z' fill='%23c8102e'/%3E%3Crect x='5' y='43' width='51' height='14' rx='7' fill='%23fff' stroke='%23b8bcc6' stroke-width='2'/%3E%3Ccircle cx='52' cy='34' r='7.5' fill='%23fff' stroke='%23b8bcc6' stroke-width='2'/%3E%3C/svg%3E">
 <style>
   :root {
     --ink: #16181d; --muted: #6b7280; --line: #e7e8ec; --soft: #f6f7f9;
@@ -234,6 +236,10 @@ const FILES = {
   en: { usdz: "xmas26-wish_ios_en_loop3_v002.usdz", glb: "xmas26-wish_android_en_v002.glb", sound: "xmas26-wish_android_en_audio_v002.m4a", title: "Merry Christmas!" },
 };
 
+const META = {
+  pl: { desc: "Mały awatar w czapce Mikołaja staje na Twoim biurku i składa życzenia. Otwórz w AR na iPhonie, Androidzie albo w przeglądarce.", og: "Otwórz, żeby obejrzeć życzenia na swoim biurku." },
+  en: { desc: "A tiny avatar in a Santa hat stands on your desk and gives you his wishes. Open in AR on iPhone, Android or in the browser.", og: "Open to watch the wishes on your desk." },
+};
 const T = {
   pl: {},  // filled from the page itself, so Polish lives in one place
   en: {
@@ -305,6 +311,10 @@ function setLang(l) {
   document.getElementById("go-web").href = "web.html?lang=" + l;
   if (isAndroid) { goAndroid.href = "web.html?lang=" + l; preloadAR(l); }
   document.title = l === "pl" ? "Wesołych Świąt · życzenia w AR" : "Merry Christmas · AR wishes";
+  // Keep the page's description and share tags in the same language.
+  const meta = (k, v) => document.querySelector(`meta[name="${k}"], meta[property="${k}"]`).setAttribute("content", v);
+  meta("description", META[l].desc); meta("og:title", document.title); meta("og:description", META[l].og);
+  meta("og:image", "https://rttnappl.github.io/wesolych-swiat/xmas26-wish_poster_" + l + "_v002.jpg");
 }
 document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => { rememberLang(b.dataset.lang); setLang(b.dataset.lang); }));
 

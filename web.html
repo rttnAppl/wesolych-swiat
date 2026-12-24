@@ -9,6 +9,8 @@
 <meta property="og:description" content="Otwórz, żeby obejrzeć życzenia.">
 <meta property="og:image" content="https://rttnappl.github.io/wesolych-swiat/xmas26-wish_poster_pl_v002.jpg">
 <meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M10 46C12 24 24 9 38 9c10 0 16 9 17 22l-8 1c-1-5-3-8-5-9 5 7 8 15 9 23z' fill='%23c8102e'/%3E%3Crect x='5' y='43' width='51' height='14' rx='7' fill='%23fff' stroke='%23b8bcc6' stroke-width='2'/%3E%3Ccircle cx='52' cy='34' r='7.5' fill='%23fff' stroke='%23b8bcc6' stroke-width='2'/%3E%3C/svg%3E">
 <style>
   :root { --ink: #16181d; --muted: #6b7280; --line: #e7e8ec; --red: #c8102e; }
   * { box-sizing: border-box; }
@@ -25,6 +27,7 @@
   #stage { flex: 1; min-height: 0; position: relative; }
   model-viewer, video { position: absolute; inset: 0; width: 100%; height: 100%; background: #fff; }
   model-viewer { --poster-color: #fff; --progress-bar-color: transparent; }
+  model-viewer:not(:defined) { background: #fff url("xmas26-wish_poster_pl_v002.jpg") center / contain no-repeat; }  /* until the viewer script arrives; both posters show the same picture */
   video { object-fit: contain; }
   footer { padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); text-align: center; }
   #play { border: 0; border-radius: 12px; background: var(--red); color: #fff; font: inherit; font-size: 17px; font-weight: 600;
@@ -48,7 +51,7 @@
 </div>
 <header><h1 data-t="title"></h1></header>
 <div id="stage">
-  <model-viewer camera-controls touch-action="none"
+  <model-viewer poster="xmas26-wish_poster_pl_v002.jpg" camera-controls touch-action="none"
     shadow-intensity="0.35" shadow-softness="1" exposure="1" environment-image="neutral" interaction-prompt="none"
     camera-orbit="-8deg 80deg 62%" camera-target="-0.04m 0.15m 0m"><span slot="ar-button"></span></model-viewer>
   <video hidden controls playsinline preload="none" poster="xmas26-wish_poster_pl_v002.jpg"></video>
@@ -66,16 +69,18 @@ const T = {
   pl: { openAR: "Otwórz w AR na biurku", noAR: "Ta przeglądarka lub telefon nie obsługuje AR. Otwórz stronę w Chrome albo obejrzyj życzenia tutaj w 3D.", failAR: "AR się nie uruchomiło. Sprawdź zgodę na aparat i Usługi Google Play dla AR albo obejrzyj życzenia tutaj w 3D.",
         doc: "Wesołych Świąt · życzenia w 3D", title: "Wesołych Świąt!", loading: "Wczytuję…", play: "▶ Odtwórz z dźwiękiem", pause: "❚❚ Pauza",
         again: "↻ Jeszcze raz", drag: "Przeciągnij, aby obrócić · przybliż palcami lub kółkiem", ar: "Zobacz w AR na telefonie",
-        video: "Zwykłe wideo", alt: "Awatar w czapce Mikołaja stoi na śniegu obok choinki" },
+        video: "Zwykłe wideo", alt: "Awatar w czapce Mikołaja stoi na śniegu obok choinki",
+        desc: "Mały awatar w czapce Mikołaja składa życzenia i robi salto. Obejrzyj w przeglądarce.", og: "Otwórz, żeby obejrzeć życzenia." },
   en: { openAR: "Open in AR on your desk", noAR: "This browser or phone doesn't support AR. Open the page in Chrome, or watch the wishes here in 3D.", failAR: "AR didn't start. Check camera permission and Google Play Services for AR, or watch the wishes here in 3D.",
         doc: "Merry Christmas · wishes in 3D", title: "Merry Christmas!", loading: "Loading…", play: "▶ Play with sound", pause: "❚❚ Pause",
         again: "↻ Play again", drag: "Drag to turn · pinch or scroll to zoom", ar: "See it in AR on your phone",
-        video: "Plain video", alt: "An avatar in a Santa hat stands on snow next to a Christmas tree" },
+        video: "Plain video", alt: "An avatar in a Santa hat stands on snow next to a Christmas tree",
+        desc: "A tiny avatar in a Santa hat gives his wishes and does a backflip. Watch in the browser.", og: "Open to watch the wishes." },
 };
 // Each language has its own performance: voice, lip sync and gestures.
 const FILES = {
-  pl: { glb: "xmas26-wish_android_pl_v002.glb", sound: "xmas26-wish_android_pl_audio_v002.m4a", video: "xmas26-wish_video_pl_v002.mp4" },
-  en: { glb: "xmas26-wish_android_en_v002.glb", sound: "xmas26-wish_android_en_audio_v002.m4a", video: "xmas26-wish_video_en_v002.mp4" },
+  pl: { glb: "xmas26-wish_android_pl_v002.glb", sound: "xmas26-wish_android_pl_audio_v002.m4a", video: "xmas26-wish_video_pl_v002.mp4", poster: "xmas26-wish_poster_pl_v002.jpg" },
+  en: { glb: "xmas26-wish_android_en_v002.glb", sound: "xmas26-wish_android_en_audio_v002.m4a", video: "xmas26-wish_video_en_v002.mp4", poster: "xmas26-wish_poster_en_v002.jpg" },
 };
 const $ = s => document.querySelector(s);
 const mv = $("model-viewer"), video = $("video"), btn = $("#play"), fill = $("#fill");
@@ -99,12 +104,17 @@ function setLang(l) {
     audio.pause(); mv.pause?.();
     state = "loading"; fill.style.width = "0";
     audio.src = FILES[l].sound; video.src = FILES[l].video;
+    video.poster = FILES[l].poster; mv.setAttribute("poster", FILES[l].poster);
     mv.setAttribute("src", FILES[l].glb);
   }
   lang = l;
   $("#toAR").href = "index.html?lang=" + l;
   document.documentElement.lang = l;
   document.title = T[l].doc;
+  // Keep the page's description and share tags in the same language.
+  const meta = (k, v) => document.querySelector(`meta[name="${k}"], meta[property="${k}"]`).setAttribute("content", v);
+  meta("description", T[l].desc); meta("og:title", document.title); meta("og:description", T[l].og);
+  meta("og:image", "https://rttnappl.github.io/wesolych-swiat/xmas26-wish_poster_" + l + "_v002.jpg");
   mv.setAttribute("alt", T[l].alt);
   document.querySelectorAll("[data-t]").forEach(el => { el.textContent = T[l][el.dataset.t]; });
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
@@ -192,6 +202,9 @@ audio.addEventListener("ended", () => {
   mv.pause(); mv.currentTime = Math.max(0, mv.duration - 0.05); fill.style.width = "100%"; setState("again"); });
 
 setLang(firstLang());
+// No WebGL (office virtual desktops, locked-down browsers): go straight to the video. The 3D viewer needs WebGL 2; WebGL 1 is not enough.
+function hasWebGL() { try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; } }
+if (!hasWebGL()) showVideo();
 </script>
 </body>
 </html>
